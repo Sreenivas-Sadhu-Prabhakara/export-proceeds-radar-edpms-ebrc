@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Export Proceeds Radar (EDPMS / eBRC) · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Export Proceeds Radar <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Exporters · India</p>
+    <h1>See every shipping bill before EDPMS marks it overdue</h1>
+    <p class="lede">Log each shipping bill and each inward remittance, map one to the other however the buyer actually paid, and see which bills are closing in on their realisation due date — and which realised bills still need their eBRC and their EDPMS closure.</p>
+    <div class="who">
+      <span class="pill">Small exporters with many shipping bills</span>
+      <span class="pill reg">FEMA export regulations · RBI EDPMS · DGFT eBRC</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="radar" aria-pressed="true">Radar</button>
+    <button type="button" data-tab="bills" aria-pressed="false">Shipping bills</button>
+    <button type="button" data-tab="remits" aria-pressed="false">Remittances</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── radar ───────── -->
+  <section class="card panel" id="panel-radar">
+    <div class="headline">
+      <h2>Realisation radar</h2>
+      <div class="field asof">
+        <label for="asof">As of <span class="hint">today, or look ahead</span></label>
+        <div class="inp"><input type="date" id="asof"></div>
+      </div>
+    </div>
+    <div class="counts" id="counts"></div>
+
+    <h3 class="sub">What to do now</h3>
+    <ul class="nudges" id="nudges"></ul>
+
+    <h3 class="sub">Shipping bills, worst first</h3>
+    <div class="tablewrap">
+      <table class="breakdown board" id="radar-table">
+        <thead><tr>
+          <th>Stage</th><th>Shipping bill</th><th>Buyer</th><th>Due by</th><th class="num">Days</th>
+          <th class="num">Expected</th><th>Realised</th><th class="num">Outstanding</th><th>eBRC · EDPMS</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="radar-empty" hidden>No shipping bills yet. Add one under Shipping bills, or import a CSV under Settings &amp; data.</p>
+
+    <h3 class="sub">Exposure by currency</h3>
+    <div class="tablewrap">
+      <table class="breakdown board" id="exposure-table">
+        <thead><tr id="exposure-head"></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">Currencies are never added together: this tool holds no exchange rate. A realisation counts on the date of the remittance it came in, so looking at an earlier "as of" date shows the position as it stood then. The due date is the date of export plus the realisation period (or the extended date your AD bank granted); money realised on the due date itself is in time.</p>
+    <div class="btnrow"><a class="btn ghost" id="radar-csv" href="api/radar.csv">Download radar as CSV</a></div>
+  </section>
+
+  <!-- ───────── bills ───────── -->
+  <section class="card panel" id="panel-bills" hidden>
+    <h2 id="bill-title">Add a shipping bill</h2>
+    <form id="bill-form" autocomplete="off">
+      <div class="row3">
+        <div class="field"><label for="b-port">Port code</label><input type="text" id="b-port" placeholder="INNSA1" required></div>
+        <div class="field"><label for="b-number">Shipping bill number</label><input type="text" id="b-number" required></div>
+        <div class="field"><label for="b-date">Shipping bill date</label><div class="inp"><input type="date" id="b-date" required></div></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="b-export">Date of export <span class="hint">if not the SB date</span></label><div class="inp"><input type="date" id="b-export"></div></div>
+        <div class="field"><label for="b-buyer">Buyer</label><input type="text" id="b-buyer"></div>
+        <div class="field"><label for="b-country">Country</label><input type="text" id="b-country"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="b-currency">Invoice currency</label><input type="text" id="b-currency" maxlength="3" placeholder="USD" required></div>
+        <div class="field"><label for="b-value">Full export value</label><input type="text" id="b-value" inputmode="decimal" placeholder="12500.00" required></div>
+        <div class="field"><label for="b-reduced">Reduction / write-off <span class="hint">approved by AD bank</span></label><input type="text" id="b-reduced" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="b-months">Realisation months <span class="hint">blank = register setting</span></label><input type="number" id="b-months" min="0" max="60" step="1"></div>
+        <div class="field"><label for="b-extended">Extended to <span class="hint">if the AD bank granted it</span></label><div class="inp"><input type="date" id="b-extended"></div></div>
+        <div class="field"><label for="b-bank">AD bank</label><input type="text" id="b-bank"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="b-ebrc">eBRC number</label><input type="text" id="b-ebrc"></div>
+        <div class="field"><label for="b-ebrcdate">eBRC date</label><div class="inp"><input type="date" id="b-ebrcdate"></div></div>
+        <div class="field check"><label><input type="checkbox" id="b-closed"> Bank has closed it in EDPMS</label></div>
+      </div>
+      <div class="field"><label for="b-notes">Notes</label><input type="text" id="b-notes"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save shipping bill</button>
+        <button class="btn ghost" type="button" id="bill-new">Clear form</button>
+      </div>
+    </form>
+
+    <h3 class="sub">On the register</h3>
+    <div class="tablewrap">
+      <table class="breakdown board" id="bill-table">
+        <thead><tr><th>Shipping bill</th><th>Exported</th><th>Due by</th><th>Buyer</th><th class="num">Value</th><th>eBRC</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── remittances ───────── -->
+  <section class="card panel" id="panel-remits" hidden>
+    <h2 id="rem-title">Record an inward remittance</h2>
+    <p class="hint">Enter the remittance as your bank reports it (the IRM), then map it to the shipping bills it pays. One wire can pay several bills; one bill can be paid by several wires. Only bills in the same currency can be mapped.</p>
+    <form id="rem-form" autocomplete="off">
+      <div class="row3">
+        <div class="field"><label for="r-id">IRM / bank reference</label><input type="text" id="r-id" required></div>
+        <div class="field"><label for="r-date">Date credited</label><div class="inp"><input type="date" id="r-date" required></div></div>
+        <div class="field"><label for="r-remitter">Remitter</label><input type="text" id="r-remitter"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="r-currency">Currency</label><input type="text" id="r-currency" maxlength="3" placeholder="USD" required></div>
+        <div class="field"><label for="r-amount">Amount</label><input type="text" id="r-amount" inputmode="decimal" required></div>
+        <div class="field"><label for="r-notes">Notes</label><input type="text" id="r-notes"></div>
+      </div>
+      <h3 class="sub">Mapped to shipping bills</h3>
+      <div id="alloc-lines"></div>
+      <p class="hint" id="alloc-left"></p>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="alloc-add">Add a line</button>
+        <button class="btn ghost" type="button" id="alloc-suggest">Suggest mapping (oldest due first)</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save remittance</button>
+        <button class="btn ghost" type="button" id="rem-new">Clear form</button>
+      </div>
+    </form>
+
+    <h3 class="sub">Remittances</h3>
+    <div class="tablewrap">
+      <table class="breakdown board" id="rem-table">
+        <thead><tr><th>Reference</th><th>Date</th><th>Remitter</th><th class="num">Amount</th><th>Mapped to</th><th class="num">Unmapped</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <form id="settings-form" autocomplete="off">
+      <div class="row2">
+        <div class="field"><label for="s-exporter">Exporter name</label><input type="text" id="s-exporter"></div>
+        <div class="field"><label for="s-iec">IEC <span class="hint">Importer-Exporter Code, optional</span></label><input type="text" id="s-iec" maxlength="10"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="s-months">Realisation period, months <span class="hint">check current rules with your AD bank</span></label><input type="number" id="s-months" min="1" max="60" step="1"></div>
+        <div class="field"><label for="s-tiers">Reminder points, days before due <span class="hint">comma separated</span></label><input type="text" id="s-tiers"></div>
+      </div>
+      <p class="note">The default period is <span id="default-months"></span> months from the date of export, the general rule in the Foreign Exchange Management (Export of Goods and Services) Regulations, 2015. RBI has changed the period before, at times only for some exports or for a limited window, and some classes of exporter have their own. Confirm the period that applies to your shipments with your AD bank and set it here, or per bill.</p>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+
+    <h2 class="gap">Data</h2>
+    <p class="hint">Your register is one file: <code id="data-file-full"></code>. Back it up by copying that file.</p>
+    <div class="field">
+      <label for="import-file">Import shipping bills from CSV <span class="hint">columns: port, number, date, currency, value; optional export_date, buyer, country, reduced, realisation_months, extended_to, ad_bank, ebrc_number, ebrc_date, bank_closed, notes</span></label>
+      <input type="file" id="import-file" accept=".csv,text/csv">
+    </div>
+    <div id="import-report"></div>
+    <div class="btnrow"><a class="btn ghost" href="api/bills.csv">Download shipping bills as CSV</a></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your register stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

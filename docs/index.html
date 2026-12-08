@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Export Proceeds Radar (EDPMS / eBRC) · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for small Indian exporters: log shipping bills and inward remittances, map staggered payments to bills, see which bills are nearing their FEMA realisation due date before EDPMS shows them overdue, and get nudged to generate the eBRC and have the bank close the bill once the money lands.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Export Proceeds Radar <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Exporters · India</p>
+    <h1>See every shipping bill before EDPMS marks it overdue</h1>
+    <p class="lede">An exporter usually learns a shipping bill has gone overdue for realisation when the bank stops processing the next export. This tool keeps the shipping bills and the remittances side by side on your own machine, maps staggered payments to the bills they settle, and tells you — months ahead — which bills are running out of time, and which realised bills still need an eBRC and an EDPMS closure.</p>
+    <div class="who">
+      <span class="pill">Small exporters juggling many shipping bills</span>
+      <span class="pill reg">FEMA export regulations · RBI EDPMS · DGFT eBRC</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>Two registers and the mapping between them. <strong>Shipping bills</strong> — port code, number, date, date of export, buyer, invoice currency and the full export value. <strong>Inward remittances</strong> — the IRM reference your bank gives you, the date credited, the currency and the amount. Then you say which remittance paid which bills, in whatever shape the buyer actually paid: one wire for three bills, three wires for one bill, an advance that covers part of the next shipment.</p>
+    <p>From that, on any date you choose, the radar works out for every bill:</p>
+    <ul>
+      <li><strong>The realisation due date</strong> — date of export plus the realisation period, or the extended date your AD bank granted.</li>
+      <li><strong>How much is realised and how much is still outstanding</strong>, counting only remittances dated on or before the day you are looking at.</li>
+      <li><strong>A stage</strong>: open, watch (inside a reminder point), due very soon (inside the last one), overdue, realised but not yet closed, or closed.</li>
+      <li><strong>The next action</strong>: chase the buyer, ask the bank about an extension before the due date, map an unmapped remittance, generate the eBRC, or ask the bank to close the bill in EDPMS.</li>
+    </ul>
+    <p>It also totals the exposure per currency — expected, realised, outstanding, overdue, and outstanding money aged into bands — and shows remittance money that has arrived but is not yet mapped to any bill, which is usually why a bill the buyer has paid still shows open.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small exporters in <strong>India</strong> — garment and handicraft units, spice and food exporters, engineering job-shops selling abroad, merchant exporters — with dozens of shipping bills a year and buyers who pay late, in parts, or several invoices at once. The people for whom the bank's overdue list is the first warning, and a frozen export the second.</p>
+
+    <h2>Worked example</h2>
+    <p>Two shipping bills to the same German buyer, and one wire in May:</p>
+    <pre>SB INNSA1/7001   date of export 2026-01-15   EUR 12,000.00
+SB INNSA1/7002   date of export 2026-02-20   EUR  8,000.50
+IRM-0001         credited 2026-05-02         EUR 15,000.00  from Acme GmbH
+
+Suggest mapping (oldest due first, this buyer first):
+  INNSA1/7001   12,000.00
+  INNSA1/7002    3,000.00          fully mapped
+
+Radar as of 2026-10-20, realisation period 9 months:
+  WATCH     INNSA1/7002  due 2026-11-20  31 days  37% realised  EUR 5,000.50 outstanding
+            -> Confirm the buyer's payment date.
+            -> Part realised: make sure the bank has mapped IRM-0001 to this bill in EDPMS.
+  REALISED  INNSA1/7001  due 2026-10-15  realised 2026-05-02, in time
+            -> Ask your AD bank to map IRM-0001 to this shipping bill and close it in EDPMS.
+            -> Generate the eBRC on the DGFT platform, or confirm your bank has.</pre>
+    <p>Move the date to 2026-11-21 and 7002 turns red: overdue by one day, EUR 5,000.50 outstanding, with the extension prompt. Record the eBRC number and tick "bank has closed it in EDPMS" on 7001, and it drops to closed.</p>
+
+    <h2>The rules it implements</h2>
+    <h3>The realisation period</h3>
+    <p>Under the <strong>Foreign Exchange Management Act, 1999</strong>, the <strong>Foreign Exchange Management (Export of Goods and Services) Regulations, 2015</strong> require the full export value to be realised and repatriated to India within a set period from the date of export — <strong>nine months</strong> as the general rule. RBI has changed that period before, for some periods and for some classes of exporter and export, so the tool treats it as a <strong>setting, defaulting to nine months, labelled "check current rules"</strong>, and lets you override it per bill. Confirm the period that applies to your shipments with your AD bank.</p>
+    <p>An <strong>extension</strong> or a <strong>reduction / write-off</strong> is granted by your AD bank (or RBI) under RBI's <strong>Master Direction – Export of Goods and Services</strong>. The tool does not decide whether you qualify: you record what the bank approved — the extended date, or the reduced amount — and the radar follows it.</p>
+    <h3>EDPMS</h3>
+    <p>RBI's <strong>Export Data Processing and Monitoring System (EDPMS)</strong> receives shipping bill data from customs and realisation data from AD banks; a shipping bill stays outstanding there until the bank reports the realisation against it. A bill realised by the buyer but never mapped by the bank still looks unrealised in EDPMS — so the tool nudges you to have every remittance mapped, and keeps a "bank has closed it in EDPMS" tick you set once your bank confirms it. Exporters with long-outstanding bills can be placed on RBI's exporters' caution list; the tool states no threshold for that, because the decision rests with RBI and the AD bank.</p>
+    <h3>eBRC</h3>
+    <p>The <strong>electronic Bank Realisation Certificate (eBRC)</strong> on the <strong>DGFT</strong> platform is the electronic record of realisation that export-promotion schemes and other government processes rely on. Once a bill is fully realised, the tool reminds you to generate it (or confirm your bank has) and keeps its number and date against the bill. It will not accept an eBRC on a bill with nothing mapped to it, and will not let you unmap the last remittance behind a recorded eBRC.</p>
+
+    <h3>This tool's own conventions</h3>
+    <ul>
+      <li><strong>Due date arithmetic</strong>: calendar months from the date of export, clamped to the end of a shorter month (31 May + 9 months = 28 or 29 February) — the earlier, safer reading. Realisation on the due date itself counts as in time.</li>
+      <li><strong>Reminder points</strong>: 90, 30 and 7 days before the due date by default — yours to change.</li>
+      <li><strong>Ageing bands</strong>: overdue over 180 days, 91–180, 1–90; due within 30, 31–90, beyond 90.</li>
+      <li><strong>Suggested mapping</strong>: oldest due date first, bills of a buyer whose name matches the remitter ahead of others. It proposes; you save.</li>
+    </ul>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/export-proceeds-radar-edpms-ebrc
+cd export-proceeds-radar-edpms-ebrc
+go build -o export-proceeds-radar-edpms-ebrc .
+./export-proceeds-radar-edpms-ebrc
+
+# choose a different port or data file
+./export-proceeds-radar-edpms-ebrc -addr 127.0.0.1:8165 -data ~/exports.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address only. Bulk-load existing shipping bills from a CSV under <strong>Settings &amp; data</strong> (columns <code>port, number, date, currency, value</code>, plus optional ones).</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the path given by <code>-data</code>, written with owner-only permissions and atomically (a temporary file, then a rename). Amounts are kept as exact decimal strings and summed as integer minor units — never floats. Nothing leaves your machine: no account, no telemetry, and no connection to EDPMS, ICEGATE, the DGFT platform or your bank.</p>
+
+    <div class="featgrid">
+      <div class="feat"><h3>Many-to-many mapping</h3><p>One wire across several bills, several wires against one bill, with every line checked: same currency, never beyond the remittance, never beyond what the bill expects.</p></div>
+      <div class="feat"><h3>Look back or ahead</h3><p>Pick any date and see the position as it stood, or will stand: realisations count from the day they were credited.</p></div>
+      <div class="feat"><h3>Closure nudges</h3><p>Realised is not finished. Each realised bill stays amber until both the eBRC and the EDPMS closure are recorded.</p></div>
+      <div class="feat"><h3>Per-currency exposure</h3><p>Expected, realised, outstanding, overdue and aged — per currency, never converted.</p></div>
+    </div>
+
+    <div class="note">
+      <p>This is a tracking aid, not legal or banking advice. It knows only what you typed in; it does not read EDPMS, so a bill the bank has not reported can still be open there whatever this tool shows. The realisation period, extension and write-off rules change — confirm them with your AD bank and RBI's current Master Direction before you act.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

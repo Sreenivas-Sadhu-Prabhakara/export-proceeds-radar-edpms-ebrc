@@ -1,0 +1,85 @@
+/* Export Proceeds Radar — the few components the shared kit does not carry:
+   stage chips, the counts strip, the nudge list and the mapping lines. Built
+   from the kit's tokens so light and dark both work. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 8px; font-size: .98rem; }
+.panel h2.gap { margin-top: 30px; }
+.panel p.hint { font-size: .85rem; color: var(--ink-3); max-width: 72ch; margin: 0 0 12px; }
+.panel code { font-family: var(--mono); font-size: .82rem; overflow-wrap: anywhere; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+.empty { font-size: .9rem; color: var(--ink-3); }
+
+input[type=date], input[type=file] { width: 100%; font: inherit; font-size: .95rem; padding: 10px 12px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--tool); vertical-align: -3px; margin-right: 6px; }
+.field.check { display: flex; align-items: flex-end; padding-bottom: 12px; }
+.field.check label { font-weight: 600; font-size: .88rem; color: var(--ink-2); }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+.headline { display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.headline h2 { margin: 0 0 14px; }
+.headline .asof { width: 190px; }
+
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 8px; }
+.counts .c { flex: 1 1 104px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); } .counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); } .counts .c.amber .n { color: var(--warn); }
+.counts .c.green { border-left: 3px solid var(--ok); } .counts .c.green .n { color: var(--ok); }
+.counts .c.grey { border-left: 3px solid var(--line-2); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .72rem; padding: 3px 8px;
+  border-radius: 6px; white-space: nowrap; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); } .chip.red::before { background: var(--bad); }
+.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); } .chip.amber::before { background: var(--warn); }
+.chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); } .chip.green::before { background: var(--ok); }
+
+.nudges { list-style: none; padding: 0; margin: 0; }
+.nudges li { font-size: .88rem; color: var(--ink-2); padding: 8px 12px; margin: 0 0 6px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--line-2); }
+.nudges li.red { border-left-color: var(--bad); }
+.nudges li.amber { border-left-color: var(--warn); }
+.nudges li .ref { font-family: var(--mono); font-size: .78rem; font-weight: 600; color: var(--ink); margin-right: 8px; }
+
+.tablewrap { overflow-x: auto; }
+table.board { min-width: 760px; }
+table.board td.mono { font-family: var(--mono); font-size: .8rem; }
+table.board td .sub2 { display: block; font-size: .74rem; color: var(--ink-3); }
+table.board tr.gone td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
+table.board td.acts { white-space: nowrap; }
+table.board button, .line button { font: inherit; font-size: .76rem; cursor: pointer; padding: 4px 9px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+table.board button:hover, .line button:hover { color: var(--ink); border-color: var(--ink-3); }
+table.board button.danger:hover, .line button.danger:hover { color: var(--bad); border-color: var(--bad); }
+
+.bar { display: inline-block; width: 52px; height: 6px; border-radius: 3px; background: var(--surface-2);
+  border: 1px solid var(--line); overflow: hidden; vertical-align: middle; margin-right: 6px; }
+.bar i { display: block; height: 100%; background: var(--tool); width: 0; }
+/* fill widths as classes so the strict CSP needs no inline style */
+.bar i.w1 { width: 10%; } .bar i.w2 { width: 20%; } .bar i.w3 { width: 30%; } .bar i.w4 { width: 40%; } .bar i.w5 { width: 50%; }
+.bar i.w6 { width: 60%; } .bar i.w7 { width: 70%; } .bar i.w8 { width: 80%; } .bar i.w9 { width: 90%; } .bar i.w10 { width: 100%; }
+
+.line { display: grid; grid-template-columns: 1fr 160px auto; gap: 8px; align-items: center; margin: 0 0 8px; }
+
+#data-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; }
+#import-report ul { margin: 8px 0 0; padding-left: 20px; }
+#import-report li { font-size: .83rem; color: var(--warn); }
+
+@media (max-width: 620px) {
+  .row2, .row3 { grid-template-columns: 1fr; }
+  .counts .c { flex-basis: calc(50% - 5px); }
+  .line { grid-template-columns: 1fr 110px auto; }
+  #data-file, .brand .tag { display: none; }
+}
+@media print {
+  .tabs, .flash, .btnrow, form, .hero { display: none; }
+  .panel { border: none; padding: 0; }
+}

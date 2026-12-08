@@ -1,0 +1,19 @@
+# the built binary
+/export-proceeds-radar-edpms-ebrc
+/export-proceeds-radar-edpms-ebrc.exe
+
+# the register — an exporter's shipping bills and bank receipts, never commit them
+*-data.json
+*-data.json.tmp-*
+shipping-bills.csv
+export-proceeds-radar-*.csv
+
+# scratch space for local test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
