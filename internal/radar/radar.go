@@ -49,24 +49,76 @@ type Row struct {
 	Stage        Stage    `json:"stage"`
 	Level        Level    `json:"level"`
 	Tier         int      `json:"tier"` // the reminder point crossed, 0 if none
-	Actions      []string `json:"actions"`
+	// PeriodUnsettled marks a due date resting on a realisation period this
+	// tool cannot establish for that shipment's date. See PeriodUnsettled.
+	PeriodUnsettled bool     `json:"periodUnsettled"`
+	Actions         []string `json:"actions"`
 }
+
+const basisExtended = "extended by the AD bank"
+
+// The window in which RBI's general realisation period was changed and changed
+// back: fifteen months by Notification No. FEMA 23(R)/(7)/2025-RB dated
+// 13 November 2025 (Regulation 9(1) and 9(2)(a) of the 2015 Regulations), nine
+// again by Notification No. FEMA 23(R)/(8)/2026-RB dated 5 June 2026, and then
+// the whole instrument superseded from 1 October 2026 by the 2026 Regulations,
+// which save "things done or omitted to be done before such supersession".
+//
+// No RBI text this tool could cite settles which period a shipment made inside
+// that window keeps, and secondary advisories contradict each other on exactly
+// that point, so the tool does not pick a side: it computes the due date from
+// the period the exporter has set and flags it as unconfirmed. The window
+// starts at the notification date rather than its Gazette date, which could not
+// be verified — flagging one extra day is the safe direction.
+var (
+	periodChangedFrom = MustDate("2025-11-13")
+	periodChangedTo   = MustDate("2026-09-30")
+)
 
 // DueDate is the last day by which the full export value must be realised:
 // the date of export plus the realisation period, or the extended date where
 // the AD bank has granted one. Realisation on the due date itself is in time.
 func (r *Register) DueDate(b Bill) (Date, string) {
-	months := r.Settings.RealisationMonths
-	basis := fmt.Sprintf("%d months from export (register setting)", months)
-	if b.RealisationMonths > 0 {
-		months = b.RealisationMonths
-		basis = fmt.Sprintf("%d months from export (set on this bill)", months)
-	}
+	months, basis := r.periodFor(b)
 	due := b.exportDay().AddMonths(months)
 	if !b.ExtendedTo.Zero() && b.ExtendedTo.After(due) {
-		return b.ExtendedTo, "extended by the AD bank"
+		return b.ExtendedTo, basisExtended
 	}
 	return due, basis
+}
+
+// periodFor is the realisation period for one bill in months, and where that
+// figure came from. A bill invoiced in Indian Rupees gets the longer rupee
+// period of the first proviso to Regulation 5(1); a period set on the bill
+// itself beats both, which is how an export whose period this tool does not
+// model — a warehouse or project export, or one settled in rupees against a
+// foreign-currency invoice — gets the right date.
+func (r *Register) periodFor(b Bill) (int, string) {
+	if b.RealisationMonths > 0 {
+		return b.RealisationMonths, fmt.Sprintf("%d months from export (set on this bill)", b.RealisationMonths)
+	}
+	if strings.EqualFold(b.Currency, INRCurrency) {
+		m := r.Settings.RealisationMonthsINR
+		return m, fmt.Sprintf("%d months from export (register setting, invoiced in INR)", m)
+	}
+	m := r.Settings.RealisationMonths
+	return m, fmt.Sprintf("%d months from export (register setting)", m)
+}
+
+// PeriodUnsettled reports a bill exported inside the window where RBI's general
+// realisation period went to fifteen months and back to nine, and which carries
+// neither a period of its own nor an extension that governs its due date. The
+// due date shown for such a bill is a working figure, not a date this tool can
+// stand behind.
+func (r *Register) PeriodUnsettled(b Bill) bool {
+	if b.RealisationMonths > 0 {
+		return false
+	}
+	if _, basis := r.DueDate(b); basis == basisExtended {
+		return false
+	}
+	d := b.exportDay()
+	return !d.Before(periodChangedFrom) && !d.After(periodChangedTo)
 }
 
 // Assess works out one bill on the day asOf, counting only remittances dated
@@ -76,7 +128,8 @@ func (r *Register) Assess(b Bill, asOf Date) Row {
 	row := Row{
 		Bill: b, ExportDate: b.exportDay(), DueDate: due, DueBasis: basis,
 		DaysToDue: asOf.DaysUntil(due), Expected: b.Expected(),
-		Remittances: []string{}, Actions: []string{},
+		PeriodUnsettled: r.PeriodUnsettled(b),
+		Remittances:     []string{}, Actions: []string{},
 	}
 
 	type credit struct {
@@ -112,6 +165,9 @@ func (r *Register) Assess(b Bill, asOf Date) Row {
 		row.Stage, row.Level = StageClosed, Grey
 		if row.RealisedLate {
 			row.Actions = append(row.Actions, fmt.Sprintf("Realised on %s, after the due date of %s. Ask your AD bank whether the late realisation needs regularising.", row.RealisedOn, due))
+			if row.PeriodUnsettled {
+				row.Actions = append(row.Actions, periodCaveat(b, due))
+			}
 		}
 		if !b.BankClosed {
 			row.Stage, row.Level = StageClosing, Amber
@@ -150,10 +206,20 @@ func (r *Register) Assess(b Bill, asOf Date) Row {
 	default:
 		row.Stage, row.Level = StageOpen, Green
 	}
+	if row.PeriodUnsettled {
+		row.Actions = append(row.Actions, periodCaveat(b, due))
+	}
 	if row.Realised > 0 {
 		row.Actions = append(row.Actions, fmt.Sprintf("Part realised (%d%%). Make sure the bank has mapped %s to this bill in EDPMS.", row.Percent, strings.Join(row.Remittances, ", ")))
 	}
 	return row
+}
+
+// periodCaveat says, next to the countdown and in the nudge list, that the due
+// date is a working figure: a date this tool cannot stand behind must not look
+// like one it can.
+func periodCaveat(b Bill, due Date) string {
+	return fmt.Sprintf("The realisation period for a shipment exported on %s is not settled: RBI put the general period at fifteen months on 13 November 2025 (FEMA 23(R)/(7)/2025-RB) and back at nine on 5 June 2026 (FEMA 23(R)/(8)/2026-RB), and no RBI text states which period a shipment of that date keeps. The due date of %s is this tool's working figure — confirm the period with your AD bank and set it on this shipping bill.", b.exportDay(), due)
 }
 
 // Radar is every bill on the day asOf, worst first.

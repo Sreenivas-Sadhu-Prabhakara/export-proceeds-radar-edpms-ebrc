@@ -129,6 +129,7 @@
       if (row.bill.country) buyer.appendChild(el("span", "sub2", row.bill.country));
       var due = cell(tr, row.dueDate, "mono");
       due.appendChild(el("span", "sub2", row.dueBasis));
+      if (row.periodUnsettled) due.appendChild(el("span", "sub2 warn", "period unconfirmed — check with your AD bank"));
       cell(tr, row.outstanding === "0.00" ? "" : row.daysToDue, "num");
       cell(tr, row.bill.currency + " " + fmt(row.expected), "num");
       var real = cell(tr, "");
@@ -191,7 +192,8 @@
       cell(tr, b.id, "mono");
       cell(tr, b.exportDate || b.date, "mono");
       var d = state.dueDates[b.id];
-      cell(tr, d ? d.due : "", "mono");
+      var bdue = cell(tr, d ? d.due : "", "mono");
+      if (d && d.unsettled) bdue.appendChild(el("span", "sub2 warn", "period unconfirmed"));
       cell(tr, b.buyer || "—");
       cell(tr, b.currency + " " + fmt(b.value), "num");
       cell(tr, b.ebrcNumber || "—", "mono");
@@ -328,8 +330,10 @@
     byId("s-exporter").value = state.settings.exporter || "";
     byId("s-iec").value = state.settings.iec || "";
     byId("s-months").value = state.settings.realisationMonths;
+    byId("s-months-inr").value = state.settings.realisationMonthsINR;
     byId("s-tiers").value = state.settings.tiers.join(", ");
     byId("default-months").textContent = state.defaults.realisationMonths;
+    byId("default-months-inr").textContent = state.defaults.realisationMonthsINR;
   }
 
   byId("settings-form").addEventListener("submit", function (ev) {
@@ -338,7 +342,8 @@
     if (tiers.some(isNaN)) { fail(new Error("Reminder points must be whole numbers of days.")); return; }
     api("PUT", "api/settings", {
       exporter: byId("s-exporter").value, iec: byId("s-iec").value,
-      realisationMonths: parseInt(byId("s-months").value, 10) || 0, tiers: tiers
+      realisationMonths: parseInt(byId("s-months").value, 10) || 0,
+      realisationMonthsINR: parseInt(byId("s-months-inr").value, 10) || 0, tiers: tiers
     }).then(function () { return load(); }).then(function () { flash("Settings saved.", "ok"); }).catch(fail);
   });
 

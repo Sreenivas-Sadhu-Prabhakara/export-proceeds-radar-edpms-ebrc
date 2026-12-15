@@ -108,15 +108,17 @@ func TestPercent(t *testing.T) {
 }
 
 func TestValidateSettings(t *testing.T) {
-	ok := Settings{RealisationMonths: 9, Tiers: []int{90, 30, 7}, IEC: "AB12345678"}
+	ok := Settings{RealisationMonths: 9, RealisationMonthsINR: 12, Tiers: []int{90, 30, 7}, IEC: "AB12345678"}
 	if err := ValidateSettings(ok); err != nil {
 		t.Fatal(err)
 	}
 	bad := []Settings{
-		{RealisationMonths: 0, Tiers: []int{30}},
-		{RealisationMonths: 9},
-		{RealisationMonths: 9, Tiers: []int{400}},
-		{RealisationMonths: 9, Tiers: []int{30}, IEC: "short"},
+		{RealisationMonths: 0, RealisationMonthsINR: 12, Tiers: []int{30}},
+		{RealisationMonths: 9, RealisationMonthsINR: 0, Tiers: []int{30}},
+		{RealisationMonths: 9, RealisationMonthsINR: 61, Tiers: []int{30}},
+		{RealisationMonths: 9, RealisationMonthsINR: 12},
+		{RealisationMonths: 9, RealisationMonthsINR: 12, Tiers: []int{400}},
+		{RealisationMonths: 9, RealisationMonthsINR: 12, Tiers: []int{30}, IEC: "short"},
 	}
 	for i, s := range bad {
 		if err := ValidateSettings(s); err == nil {

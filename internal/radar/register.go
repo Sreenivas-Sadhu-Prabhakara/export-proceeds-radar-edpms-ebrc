@@ -9,12 +9,38 @@ import (
 )
 
 // DefaultRealisationMonths is the realisation period applied to a bill that
-// does not carry its own. Nine months from the date of export is the general
-// period in the Foreign Exchange Management (Export of Goods and Services)
-// Regulations, 2015, but RBI has changed it before — temporarily and for
-// particular classes of exporter — so it is a setting the exporter confirms
-// with their AD bank, never a constant baked into the arithmetic.
+// does not carry its own and is not invoiced in Indian Rupees.
+//
+// Nine months — from the date of shipment for goods, the date of invoice for
+// services — is the general period in Regulation 5(1)(a) of the Foreign
+// Exchange Management (Export and Import of Goods and Services) Regulations,
+// 2026 (Notification No. FEMA 23(R)/2026-RB dated 13 January 2026), in force
+// from 1 October 2026, the figure having been substituted for "fifteen months"
+// by Notification No. FEMA 23(R)/(1)/2026-RB dated 22 September 2026 with
+// effect from that same day. Those Regulations are issued in supersession of
+// the Foreign Exchange Management (Export of Goods & Services) Regulations,
+// 2015, and A.P. (DIR Series) Circular No. 20 dated 16 January 2026 supersedes
+// the Master Direction on Export of Goods and Services from the same date —
+// so neither the 2015 Regulations nor that Master Direction is the authority
+// for this figure, however current RBI's published copy of them looks.
+//
+// RBI moved this figure twice inside a year (nine to fifteen months on
+// 13 November 2025, back to nine on 5 June 2026), so it stays a setting the
+// exporter confirms with their AD bank, never a constant baked into the
+// arithmetic.
 const DefaultRealisationMonths = 9
+
+// DefaultRealisationMonthsINR is the period for an export invoiced and/or
+// settled in Indian Rupees: twelve months, under the first proviso to
+// Regulation 5(1) of the same Regulations ("eighteen months" substituted by
+// "twelve months" by FEMA 23(R)/(1)/2026-RB dated 22 September 2026). Putting
+// a rupee-invoiced bill on the nine-month clock calls it overdue three months
+// before it is, and Nepal, Bhutan and Vostro-settled trade are not exotic for
+// a small exporter.
+const DefaultRealisationMonthsINR = 12
+
+// INRCurrency is the invoice currency that earns the longer rupee period.
+const INRCurrency = "INR"
 
 // DefaultTiers are the reminder points, in days before the realisation due
 // date. This tool's own convention: three months is long enough to chase a
@@ -27,7 +53,9 @@ type Settings struct {
 	Exporter          string `json:"exporter"`
 	IEC               string `json:"iec"`
 	RealisationMonths int    `json:"realisationMonths"`
-	Tiers             []int  `json:"tiers"`
+	// RealisationMonthsINR is the period for bills invoiced in Indian Rupees.
+	RealisationMonthsINR int   `json:"realisationMonthsINR"`
+	Tiers                []int `json:"tiers"`
 }
 
 // Bill is one shipping bill and the export proceeds expected against it.
@@ -91,6 +119,9 @@ func (r *Register) Normalise() {
 	if r.Settings.RealisationMonths <= 0 {
 		r.Settings.RealisationMonths = DefaultRealisationMonths
 	}
+	if r.Settings.RealisationMonthsINR <= 0 {
+		r.Settings.RealisationMonthsINR = DefaultRealisationMonthsINR
+	}
 	if len(r.Settings.Tiers) == 0 {
 		r.Settings.Tiers = append([]int(nil), DefaultTiers...)
 	}
@@ -127,6 +158,9 @@ func normaliseTiers(in []int) []int {
 func ValidateSettings(s Settings) error {
 	if s.RealisationMonths < 1 || s.RealisationMonths > 60 {
 		return fmt.Errorf("a realisation period of %d months is outside 1 to 60", s.RealisationMonths)
+	}
+	if s.RealisationMonthsINR < 1 || s.RealisationMonthsINR > 60 {
+		return fmt.Errorf("a rupee realisation period of %d months is outside 1 to 60", s.RealisationMonthsINR)
 	}
 	if len(s.Tiers) == 0 || len(s.Tiers) > 5 {
 		return errors.New("give between one and five reminder points")

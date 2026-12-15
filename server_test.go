@@ -89,10 +89,11 @@ func TestEndToEnd(t *testing.T) {
 
 	var view struct {
 		Rows []struct {
-			Stage       string `json:"stage"`
-			DueDate     string `json:"dueDate"`
-			Outstanding string `json:"outstanding"`
-			Percent     int    `json:"percent"`
+			Stage           string `json:"stage"`
+			DueDate         string `json:"dueDate"`
+			Outstanding     string `json:"outstanding"`
+			Percent         int    `json:"percent"`
+			PeriodUnsettled bool   `json:"periodUnsettled"`
 		} `json:"rows"`
 		Summary struct {
 			Counts    map[string]int `json:"counts"`
@@ -109,7 +110,7 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("radar %d", code)
 	}
 	if len(view.Rows) != 1 || view.Rows[0].Stage != "overdue" || view.Rows[0].DueDate != "2026-10-15" ||
-		view.Rows[0].Outstanding != "7000.00" || view.Rows[0].Percent != 41 {
+		view.Rows[0].Outstanding != "7000.00" || view.Rows[0].Percent != 41 || !view.Rows[0].PeriodUnsettled {
 		t.Fatalf("rows %+v", view.Rows)
 	}
 	if view.Summary.Counts["overdue"] != 1 || view.Summary.Exposures[0].Overdue != "7000.00" || view.Nudges[0].Level != "red" {
@@ -125,26 +126,34 @@ func TestEndToEnd(t *testing.T) {
 	}
 
 	// Settings: refused when silly, applied when sane.
-	if code := call(t, srv, "PUT", "/api/settings", `{"exporter":"A","iec":"","realisationMonths":0,"tiers":[30]}`, &errOut); code != 400 {
+	if code := call(t, srv, "PUT", "/api/settings", `{"exporter":"A","iec":"","realisationMonths":0,"realisationMonthsINR":12,"tiers":[30]}`, &errOut); code != 400 {
 		t.Fatalf("bad settings %d", code)
 	}
 	var state struct {
 		Settings struct {
-			RealisationMonths int   `json:"realisationMonths"`
-			Tiers             []int `json:"tiers"`
+			RealisationMonths    int   `json:"realisationMonths"`
+			RealisationMonthsINR int   `json:"realisationMonthsINR"`
+			Tiers                []int `json:"tiers"`
 		} `json:"settings"`
 		DueDates map[string]struct {
-			Due string `json:"due"`
+			Due       string `json:"due"`
+			Unsettled bool   `json:"unsettled"`
 		} `json:"dueDates"`
 		Remittances []struct {
 			Unallocated string `json:"unallocated"`
 		} `json:"remittances"`
 	}
-	if code := call(t, srv, "PUT", "/api/settings", `{"exporter":"A","iec":"ab12345678","realisationMonths":15,"tiers":[7,60]}`, &state); code != 200 {
+	if code := call(t, srv, "PUT", "/api/settings", `{"exporter":"A","iec":"ab12345678","realisationMonths":15,"realisationMonthsINR":18,"tiers":[7,60]}`, &state); code != 200 {
 		t.Fatalf("settings %d", code)
 	}
-	if state.Settings.RealisationMonths != 15 || state.Settings.Tiers[0] != 60 || state.DueDates["INNSA1/7001234"].Due != "2027-04-15" || state.Remittances[0].Unallocated != "0.00" {
+	if state.Settings.RealisationMonths != 15 || state.Settings.RealisationMonthsINR != 18 || state.Settings.Tiers[0] != 60 ||
+		state.DueDates["INNSA1/7001234"].Due != "2027-04-15" || state.Remittances[0].Unallocated != "0.00" {
 		t.Fatalf("state %+v", state)
+	}
+	// Exported 2026-01-15, inside the window where RBI changed the general
+	// period and changed it back: the client is told the date is unconfirmed.
+	if !state.DueDates["INNSA1/7001234"].Unsettled {
+		t.Error("the unconfirmed period must reach the client")
 	}
 
 	// CSV import merges, with per-line warnings.

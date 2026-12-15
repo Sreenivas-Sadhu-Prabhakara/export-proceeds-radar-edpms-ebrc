@@ -22,8 +22,8 @@ var BillColumns = []string{
 func WriteRadarCSV(w io.Writer, rows []Row) error {
 	out := csv.NewWriter(w)
 	_ = out.Write([]string{"stage", "port", "number", "shipping_bill_date", "export_date", "buyer", "country",
-		"currency", "expected", "realised", "outstanding", "due_date", "due_basis", "days_to_due",
-		"realised_on", "remittances", "ebrc_number", "bank_closed", "next_action"})
+		"currency", "expected", "realised", "outstanding", "due_date", "due_basis", "period_unsettled",
+		"days_to_due", "realised_on", "remittances", "ebrc_number", "bank_closed", "next_action"})
 	for _, r := range rows {
 		next := ""
 		if len(r.Actions) > 0 {
@@ -31,7 +31,8 @@ func WriteRadarCSV(w io.Writer, rows []Row) error {
 		}
 		_ = out.Write([]string{string(r.Stage), r.Bill.Port, r.Bill.Number, r.Bill.Date.String(), r.ExportDate.String(),
 			safe(r.Bill.Buyer), safe(r.Bill.Country), r.Bill.Currency, r.Expected.String(), r.Realised.String(),
-			r.Outstanding.String(), r.DueDate.String(), r.DueBasis, strconv.Itoa(r.DaysToDue), r.RealisedOn.String(),
+			r.Outstanding.String(), r.DueDate.String(), r.DueBasis, strconv.FormatBool(r.PeriodUnsettled),
+			strconv.Itoa(r.DaysToDue), r.RealisedOn.String(),
 			strings.Join(r.Remittances, " "), safe(r.Bill.EBRCNumber), strconv.FormatBool(r.Bill.BankClosed), next})
 	}
 	out.Flush()

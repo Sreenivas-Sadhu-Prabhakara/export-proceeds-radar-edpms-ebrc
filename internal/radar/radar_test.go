@@ -2,6 +2,7 @@ package radar
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -64,6 +65,93 @@ func TestDueDateDefaultOverrideAndExtension(t *testing.T) {
 	}
 }
 
+func TestRupeePeriodAndUnsettledWindow(t *testing.T) {
+	r := New()
+	if r.Settings.RealisationMonths != 9 || r.Settings.RealisationMonthsINR != 12 {
+		t.Fatalf("defaults are %d and %d months", r.Settings.RealisationMonths, r.Settings.RealisationMonthsINR)
+	}
+
+	// First proviso to Regulation 5(1) of the 2026 Regulations: twelve months
+	// where the export is invoiced in rupees. On the general nine months this
+	// bill would be called overdue three months before it is.
+	inr := mustBill(t, r, bill("3001", "2026-10-10", "INR", "500000"))
+	due, basis := r.DueDate(inr)
+	if due.String() != "2027-10-10" || !strings.Contains(basis, "INR") {
+		t.Errorf("rupee bill: due %s, basis %q", due, basis)
+	}
+	usd := mustBill(t, r, bill("3002", "2026-10-10", "USD", "5000"))
+	if due, _ := r.DueDate(usd); due.String() != "2027-07-10" {
+		t.Errorf("foreign-currency bill: due %s", due)
+	}
+	// A period set on the bill still beats the currency.
+	own := bill("3003", "2026-10-10", "INR", "500000")
+	own.RealisationMonths = 6
+	own = mustBill(t, r, own)
+	if due, b := r.DueDate(own); due.String() != "2027-04-10" || !strings.Contains(b, "this bill") {
+		t.Errorf("per-bill period: due %s, basis %q", due, b)
+	}
+	// An editable setting, not a constant: a changed rupee period moves the date.
+	r.Settings.RealisationMonthsINR = 15
+	if due, _ := r.DueDate(inr); due.String() != "2028-01-10" {
+		t.Errorf("rupee setting not honoured: %s", due)
+	}
+	r.Settings.RealisationMonthsINR = DefaultRealisationMonthsINR
+
+	// Shipments exported in the 15-then-9-months window: the tool must not
+	// quietly pick a period for them.
+	for i, d := range []string{"2025-11-13", "2026-06-05", "2026-09-30"} {
+		b := mustBill(t, r, bill(fmt.Sprintf("31%02d", i), d, "USD", "1000"))
+		if !r.PeriodUnsettled(b) {
+			t.Errorf("%s should be flagged as unsettled", d)
+		}
+	}
+	for i, d := range []string{"2025-11-12", "2026-10-01"} {
+		b := mustBill(t, r, bill(fmt.Sprintf("32%02d", i), d, "USD", "1000"))
+		if r.PeriodUnsettled(b) {
+			t.Errorf("%s is outside the window and should not be flagged", d)
+		}
+	}
+
+	// Either the exporter's own period or an extension that governs the due
+	// date settles it.
+	set := bill("3301", "2026-01-15", "USD", "1000")
+	set.RealisationMonths = 15
+	if r.PeriodUnsettled(mustBill(t, r, set)) {
+		t.Error("a period set on the bill settles it")
+	}
+	ext := bill("3302", "2026-01-15", "USD", "1000")
+	ext.ExtendedTo = MustDate("2027-06-30")
+	ext = mustBill(t, r, ext)
+	if r.PeriodUnsettled(ext) {
+		t.Error("an extension that governs the due date settles it")
+	}
+	// An extension earlier than the period itself does not govern, so the
+	// caveat stands.
+	ext.ExtendedTo = MustDate("2026-02-01")
+	if !r.PeriodUnsettled(ext) {
+		t.Error("an extension that is ignored must not settle the period")
+	}
+
+	// The caveat has to reach the exporter, next to the countdown.
+	window := mustBill(t, r, bill("3401", "2026-03-10", "USD", "2000"))
+	row := r.Assess(window, MustDate("2026-07-01"))
+	if !row.PeriodUnsettled {
+		t.Fatal("the row must carry the unsettled flag")
+	}
+	caveat := false
+	for _, a := range row.Actions {
+		if strings.Contains(a, "is not settled") {
+			caveat = true
+		}
+	}
+	if !caveat {
+		t.Errorf("the unconfirmed period must show in the actions: %v", row.Actions)
+	}
+	if plain := r.Assess(usd, MustDate("2026-11-01")); plain.PeriodUnsettled || len(plain.Actions) != 0 {
+		t.Errorf("a bill outside the window gets no caveat: %+v", plain.Actions)
+	}
+}
+
 func TestStagesAtTierBoundaries(t *testing.T) {
 	r := New()                                                     // tiers 90, 30, 7; 9 months
 	b := mustBill(t, r, bill("2001", "2026-01-10", "USD", "5000")) // due 2026-10-10
@@ -116,7 +204,9 @@ func TestStaggeredPaymentsAcrossBills(t *testing.T) {
 	if end.Stage != StageClosing || end.Outstanding != 0 || end.RealisedOn.String() != "2026-11-20" || !end.RealisedLate {
 		t.Errorf("end: %+v", end)
 	}
-	if len(end.Actions) != 3 { // late, EDPMS, eBRC
+	// A was exported 2026-02-01, inside the window where RBI's general period
+	// went to fifteen months and back, so "late" carries its own caveat.
+	if len(end.Actions) != 4 { // late, period unconfirmed, EDPMS, eBRC
 		t.Errorf("actions: %v", end.Actions)
 	}
 	// B was due 2026-12-01: realised in time.

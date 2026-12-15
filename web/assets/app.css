@@ -53,6 +53,8 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--tool); ver
 table.board { min-width: 760px; }
 table.board td.mono { font-family: var(--mono); font-size: .8rem; }
 table.board td .sub2 { display: block; font-size: .74rem; color: var(--ink-3); }
+/* A due date the tool cannot stand behind must not read like one it can. */
+table.board td .sub2.warn { color: var(--warn); font-weight: 600; }
 table.board tr.gone td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 table.board td.acts { white-space: nowrap; }
 table.board button, .line button { font: inherit; font-size: .76rem; cursor: pointer; padding: 4px 9px; border-radius: 7px;

@@ -77,19 +77,21 @@ type remittanceView struct {
 }
 
 type dueView struct {
-	Due   radar.Date `json:"due"`
-	Basis string     `json:"basis"`
+	Due       radar.Date `json:"due"`
+	Basis     string     `json:"basis"`
+	Unsettled bool       `json:"unsettled"`
 }
 
 type defaults struct {
-	RealisationMonths int   `json:"realisationMonths"`
-	Tiers             []int `json:"tiers"`
+	RealisationMonths    int   `json:"realisationMonths"`
+	RealisationMonthsINR int   `json:"realisationMonthsINR"`
+	Tiers                []int `json:"tiers"`
 }
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	out := stateResponse{
 		Today: radar.Today(), DataFile: s.store.Path(), Buckets: radar.Buckets,
-		Defaults: defaults{radar.DefaultRealisationMonths, radar.DefaultTiers},
+		Defaults: defaults{radar.DefaultRealisationMonths, radar.DefaultRealisationMonthsINR, radar.DefaultTiers},
 		DueDates: map[string]dueView{}, Remittances: []remittanceView{},
 	}
 	s.store.Read(func(reg *radar.Register) {
@@ -97,7 +99,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		out.Bills = append([]radar.Bill{}, reg.Bills...)
 		for _, b := range reg.Bills {
 			due, basis := reg.DueDate(b)
-			out.DueDates[b.ID] = dueView{due, basis}
+			out.DueDates[b.ID] = dueView{due, basis, reg.PeriodUnsettled(b)}
 		}
 		for _, rem := range reg.Remittances {
 			out.Remittances = append(out.Remittances, remittanceView{rem, rem.Unallocated()})

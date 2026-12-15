@@ -78,7 +78,7 @@
         <tbody></tbody>
       </table>
     </div>
-    <p class="note">Currencies are never added together: this tool holds no exchange rate. A realisation counts on the date of the remittance it came in, so looking at an earlier "as of" date shows the position as it stood then. The due date is the date of export plus the realisation period (or the extended date your AD bank granted); money realised on the due date itself is in time.</p>
+    <p class="note">Currencies are never added together: this tool holds no exchange rate. A realisation counts on the date of the remittance it came in, so looking at an earlier "as of" date shows the position as it stood then. The due date is the date of export plus the realisation period (or the extended date your AD bank granted); money realised on the due date itself is in time. A due date marked <strong>period unconfirmed</strong> rests on a period RBI changed and changed back around that shipment's date — check it with your AD bank and set the months on the bill.</p>
     <div class="btnrow"><a class="btn ghost" id="radar-csv" href="api/radar.csv">Download radar as CSV</a></div>
   </section>
 
@@ -92,7 +92,7 @@
         <div class="field"><label for="b-date">Shipping bill date</label><div class="inp"><input type="date" id="b-date" required></div></div>
       </div>
       <div class="row3">
-        <div class="field"><label for="b-export">Date of export <span class="hint">if not the SB date</span></label><div class="inp"><input type="date" id="b-export"></div></div>
+        <div class="field"><label for="b-export">Date of export <span class="hint">if not the SB date: date of shipment for goods, invoice date for services, date of sale from the warehouse for warehouse exports</span></label><div class="inp"><input type="date" id="b-export"></div></div>
         <div class="field"><label for="b-buyer">Buyer</label><input type="text" id="b-buyer"></div>
         <div class="field"><label for="b-country">Country</label><input type="text" id="b-country"></div>
       </div>
@@ -102,7 +102,7 @@
         <div class="field"><label for="b-reduced">Reduction / write-off <span class="hint">approved by AD bank</span></label><input type="text" id="b-reduced" inputmode="decimal" placeholder="0.00"></div>
       </div>
       <div class="row3">
-        <div class="field"><label for="b-months">Realisation months <span class="hint">blank = register setting</span></label><input type="number" id="b-months" min="0" max="60" step="1"></div>
+        <div class="field"><label for="b-months">Realisation months <span class="hint">blank = the register setting for this bill's currency; set it here for a warehouse or project export, or one settled in rupees</span></label><input type="number" id="b-months" min="0" max="60" step="1"></div>
         <div class="field"><label for="b-extended">Extended to <span class="hint">if the AD bank granted it</span></label><div class="inp"><input type="date" id="b-extended"></div></div>
         <div class="field"><label for="b-bank">AD bank</label><input type="text" id="b-bank"></div>
       </div>
@@ -172,11 +172,12 @@
         <div class="field"><label for="s-exporter">Exporter name</label><input type="text" id="s-exporter"></div>
         <div class="field"><label for="s-iec">IEC <span class="hint">Importer-Exporter Code, optional</span></label><input type="text" id="s-iec" maxlength="10"></div>
       </div>
-      <div class="row2">
+      <div class="row3">
         <div class="field"><label for="s-months">Realisation period, months <span class="hint">check current rules with your AD bank</span></label><input type="number" id="s-months" min="1" max="60" step="1"></div>
+        <div class="field"><label for="s-months-inr">Period for bills invoiced in INR, months <span class="hint">check current rules with your AD bank</span></label><input type="number" id="s-months-inr" min="1" max="60" step="1"></div>
         <div class="field"><label for="s-tiers">Reminder points, days before due <span class="hint">comma separated</span></label><input type="text" id="s-tiers"></div>
       </div>
-      <p class="note">The default period is <span id="default-months"></span> months from the date of export, the general rule in the Foreign Exchange Management (Export of Goods and Services) Regulations, 2015. RBI has changed the period before, at times only for some exports or for a limited window, and some classes of exporter have their own. Confirm the period that applies to your shipments with your AD bank and set it here, or per bill.</p>
+      <p class="note">The default period is <span id="default-months"></span> months — from the date of shipment for goods, the date of invoice for services — under Regulation 5(1)(a) of the Foreign Exchange Management (Export and Import of Goods and Services) Regulations, 2026 (Notification No. FEMA 23(R)/2026-RB dated 13 January 2026, in force from 1 October 2026, the figure substituted by FEMA 23(R)/(1)/2026-RB dated 22 September 2026). A bill invoiced in Indian Rupees gets <span id="default-months-inr"></span> months under the first proviso to the same regulation. Those Regulations supersede the 2015 Regulations, and A.P. (DIR Series) Circular No. 20 dated 16 January 2026 supersedes the Master Direction on Export of Goods and Services from the same date — RBI still publishes that Master Direction, so finding "nine months" in it is not confirmation that it is current. A warehouse export runs from the date of sale from the warehouse and a project export follows the contract's payment terms: set those per bill. <strong>Shipments exported between 13 November 2025 and 30 September 2026</strong> fall in the window where RBI raised the general period to fifteen months (FEMA 23(R)/(7)/2025-RB) and restored nine (FEMA 23(R)/(8)/2026-RB); no RBI text states which period such a shipment keeps, so the radar marks those due dates unconfirmed until you set the period on the bill. Confirm the period that applies to your shipments with your AD bank.</p>
       <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
     </form>
 
